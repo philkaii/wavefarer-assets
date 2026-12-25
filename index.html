@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Wavefarer: World Tourist Quest</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #111b2e;
+    --panel-2: #16233a;
+    --border: #243554;
+    --gold: #f5b942;
+    --gold-dim: #b88424;
+    --text: #eef3fb;
+    --muted: #93a4bf;
+    --ok: #34d399;
+    --locked: #4b5d7a;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: #0d1628;
+    border-bottom: 2px solid var(--gold-dim);
+    flex-shrink: 0;
+  }
+
+  .left-group, .right-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    border: 1.5px solid var(--gold);
+    background: linear-gradient(180deg, #1b2a47, #111b2e);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.4px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  .btn-gold {
+    background: linear-gradient(180deg, #f7c95c, #d99b26);
+    color: #161b26;
+    border-color: #ffe299;
+  }
+
+  .pill {
+    border: 1.5px solid var(--gold-dim);
+    background: #10192b;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+  }
+
+  /* Country Hub Grid */
+  .country-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  .country-card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+
+  .country-card:hover {
+    border-color: var(--gold);
+    transform: translateY(-2px);
+  }
+
+  .country-banner {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #182640;
+    overflow: hidden;
+  }
+
+  .country-banner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .country-body {
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .country-name {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .country-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: #23334f;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+  }
+
+  .badge-play {
+    background: #f5b942;
+    color: #161b26;
+  }
+
+  .badge-done {
+    background: #124d3b;
+    color: var(--ok);
+  }
+
+  /* Level Select Grid */
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  .level-card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .level-card.active {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(245, 185, 66, 0.35);
+  }
+
+  .level-card.locked {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .level-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .level-thumb {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #1b2a44;
+  }
+
+  .level-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .level-card.locked .level-thumb img {
+    filter: grayscale(85%) brightness(0.7);
+  }
+
+  .level-title {
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .level-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .level-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  /* Puzzle Modal */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 10, 20, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    z-index: 50;
+  }
+
+  .overlay.show { display: flex; }
+
+  .modal {
+    width: min(680px, 100%);
+    background: var(--panel);
+    border: 2px solid var(--gold-dim);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .puzzle-board {
+    display: grid;
+    gap: 4px;
+    width: min(460px, 85vw);
+    aspect-ratio: 16 / 10;
+    margin: 0 auto;
+    background: #080e1a;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+  }
+
+  .tile {
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background-repeat: no-repeat;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .tile.selected {
+    outline: 3px solid var(--gold);
+    outline-offset: -3px;
+    z-index: 2;
+  }
+
+  .status-line {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .status-line.win { color: var(--ok); }
+
+  @media (max-width: 820px) {
+    .country-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .level-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="left-group">
+      <button class="btn btn-gold" id="backBtn">◀ BACK</button>
+      <div class="pill" id="titlePill">WORLD HUB</div>
+    </div>
+    <div class="right-group">
+      <div class="pill" id="stampsPill">STAMPS: 0 / 48</div>
+      <div class="pill" id="starsPill">STARS: 0 / 144</div>
+      <button class="btn" id="resetBtn">RESET TO 0</button>
+    </div>
+  </header>
+
+  <main class="main" id="mainView"></main>
+</div>
+
+<!-- Puzzle Overlay -->
+<div class="overlay" id="puzzleOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px;font-weight:800;" id="puzzleTitle">Level</div>
+        <div style="font-size:11px;color:var(--muted);" id="puzzleMeta">Tap two tiles to swap</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="shuffleBtn">SHUFFLE</button>
+        <button class="btn btn-gold" id="closePuzzleBtn">CLOSE</button>
+      </div>
+    </div>
+    <div class="puzzle-board" id="puzzleBoard"></div>
+    <div class="status-line" id="puzzleStatus">Moves: 0</div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'wavefarer_progress_v1';
+
+function makeFallbackSvg(sky1, sky2, hill1, hill2, shape, label) {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${sky1}"/>
+          <stop offset="100%" stop-color="${sky2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="320" height="180" fill="url(#g)"/>
+      <path d="M0,180 Q75,115 160,155 T320,130 L320,180 Z" fill="${hill1}"/>
+      <path d="M0,180 Q110,135 220,165 T320,145 L320,180 Z" fill="${hill2}" opacity="0.85"/>
+      ${shape}
+      <text x="14" y="168" font-family="Arial,sans-serif" font-size="14" font-weight="700" fill="rgba(255,255,255,0.85)">${label}</text>
+    </svg>
+  `.trim();
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+function makeScene(sky1, sky2, hill1, hill2, shape, label, assetFile) {
+  return {
+    fallback: makeFallbackSvg(sky1, sky2, hill1, hill2, shape, label),
+    assetFile: assetFile || ''
+  };
+}
+
+const COUNTRIES = [
+  {
+    id: 'ph',
+    name: 'Philippines',
+    subtitle: '8 Destinations',
+    bannerAsset: 'manila_map.png',
+    bannerFallback: makeFallbackSvg('#38bdf8', '#fef3c7', '#15803d', '#0f766e', '<rect x="135" y="65" width="50" height="75" fill="#d97706"/>', 'PHILIPPINES'),
+    levels: [
+      { id: 1, title: 'Vigan', sub: 'Calle Crisologo', grid: 2, scene: makeScene('#fb923c','#fde68a','#78350f','#451a03','<rect x="105" y="75" width="110" height="65" fill="#9a3412"/>','Vigan','1 = Vigan.jpg') },
+      { id: 2, title: 'Banaue', sub: 'Rice Terraces', grid: 2, scene: makeScene('#34d399','#ecfdf5','#166534','#14532d','<rect x="70" y="95" width="180" height="22" fill="#4ade80"/>','Banaue','2 = Banaue.jpg') },
+      { id: 3, title: 'Manila', sub: 'Intramuros', grid: 3, scene: makeScene('#60a5fa','#dbeafe','#3f6212','#1e3a8a','<rect x="85" y="95" width="150" height="45" fill="#78716c"/>','Manila','3 = Manila.jpg') },
+      { id: 4, title: 'Palawan', sub: 'El Nido Lagoons', grid: 3, scene: makeScene('#22d3ee','#cffafe','#0e7490','#164e63','<polygon points="40,145 95,60 140,145" fill="#334155"/>','Palawan','4 = Palawan.jpg') },
+      { id: 5, title: 'Boracay', sub: 'White Beach', grid: 3, scene: makeScene('#38bdf8','#fef08a','#0284c7','#ca8a04','<circle cx="245" cy="52" r="20" fill="#facc15"/>','Boracay','5 = Boracay.jpg') },
+      { id: 6, title: 'Bohol', sub: 'Chocolate Hills', grid: 3, scene: makeScene('#60a5fa','#fef9c3','#713f12','#365314','<circle cx="115" cy="125" r="35" fill="#92400e"/><circle cx="195" cy="125" r="40" fill="#78350f"/>','Bohol','6 = Bohol.jpg') },
+      { id: 7, title: 'Cebu', sub: 'Freedom Monument', grid: 3, scene: makeScene('#7dd3fc','#e0f2fe','#15803d','#0f172a','<rect x="148" y="45" width="24" height="96" fill="#78350f"/>','Cebu','7 = Cebu.jpg') },
+      { id: 8, title: 'Davao', sub: 'City Boulevard', grid: 3, scene: makeScene('#818cf8','#e0e7ff','#166534','#1e293b','<polygon points="100,140 165,50 235,140" fill="#334155"/>','Davao','8 = Davao.jpg') }
+    ]
+  },
+  {
+    id: 'kr',
+    name: 'South Korea',
+    subtitle: '8 Destinations',
+    bannerAsset: 'seoul_map.png',
+    bannerFallback: makeFallbackSvg('#60a5fa', '#e0f2fe', '#1e3a8a', '#0f172a', '<rect x="95" y="75" width="130" height="55" fill="#b91c1c"/>', 'SOUTH KOREA'),
+    levels: [
+      { id: 1, title: 'Gyeongbokgung', sub: 'Royal Palace', grid: 2, scene: makeScene('#93c5fd','#e0f2fe','#334155','#1e293b','<rect x="90" y="70" width="140" height="70" fill="#b91c1c"/>','Gyeongbokgung','1 = Gyeongbokgung Palace.jpg') },
+      { id: 2, title: 'Bukchon', sub: 'Hanok Village', grid: 2, scene: makeScene('#cbd5e1','#f1f5f9','#475569','#1e293b','<polygon points="95,120 160,55 225,120" fill="#334155"/>','Bukchon','2 = bukchon hanok village.jpg') },
+      { id: 3, title: 'N Seoul Tower', sub: 'Namsan Hill', grid: 3, scene: makeScene('#94a3b8','#cbd5e1','#1e293b','#0f172a','<rect x="152" y="25" width="16" height="120" fill="#e2e8f0"/>','N Seoul Tower','3 = Seoul Tower & Namsan Octagonal Pavilion.jpg') },
+      { id: 4, title: 'Jeju Island', sub: 'Seongsan Ilchulbong', grid: 3, scene: makeScene('#38bdf8','#bae6fd','#14532d','#065f46','<circle cx="110" cy="145" r="55" fill="#166534"/>','Jeju Island','4 = Jeju Island.jpg') },
+      { id: 5, title: 'Busan', sub: 'Haeundae Coast', grid: 3, scene: makeScene('#60a5fa','#fde68a','#0369a1','#1e3a8a','<rect x="195" y="45" width="28" height="100" fill="#94a3b8"/>','Busan','5 = Busan.jpg') },
+      { id: 6, title: 'Gyeongju', sub: 'Bulguksa Temple', grid: 3, scene: makeScene('#fde68a','#fef3c7','#3f6212','#1c1917','<rect x="95" y="65" width="130" height="75" fill="#451a03"/>','Gyeongju','6 = Bulguksa Temple.jpg') },
+      { id: 7, title: 'Suwon', sub: 'Hwaseong Fortress', grid: 3, scene: makeScene('#93c5fd','#e2e8f0','#475569','#1e293b','<rect x="40" y="95" width="240" height="45" fill="#94a3b8"/>','Suwon','7 = Hwasong or Hwaseong Fort.jpg') },
+      { id: 8, title: 'Gangneung', sub: 'East Sea Pines', grid: 3, scene: makeScene('#38bdf8','#e0f2fe','#0f766e','#064e3b','<circle cx="65" cy="45" r="18" fill="#fef08a"/>','Gangneung','8 = Gangneung.jpg') }
+    ]
+  },
+  {
+    id: 'jp',
+    name: 'Japan',
+    subtitle: '8 Destinations',
+    bannerAsset: 'tokyo_map.png',
+    bannerFallback: makeFallbackSvg('#fbcfe8', '#e0e7ff', '#312e81', '#0f172a', '<polygon points="85,155 160,40 235,155" fill="#fff"/>', 'JAPAN'),
+    levels: [
+      { id: 1, title: 'Mt. Fuji', sub: 'Chureito View', grid: 2, scene: makeScene('#fbcfe8','#fee2e2','#334155','#1e293b','<polygon points="80,150 160,30 240,150" fill="#ffffff"/>','Mt. Fuji','1 = Chureito.jpg') },
+      { id: 2, title: 'Kyoto', sub: 'Fushimi Inari Gates', grid: 2, scene: makeScene('#fca5a5','#fef2f2','#14532d','#1c1917','<rect x="120" y="45" width="80" height="100" fill="#991b1b"/>','Kyoto','2 = japan.jpg') },
+      { id: 3, title: 'Tokyo', sub: 'Asakusa Pagoda', grid: 3, scene: makeScene('#c084fc','#f3e8ff','#1e293b','#0f172a','<rect x="132" y="30" width="56" height="115" fill="#7f1d1d"/>','Tokyo','3 = Tokyo.jpg') },
+      { id: 4, title: 'Nara', sub: 'Deer Park', grid: 3, scene: makeScene('#86efac','#dcfce7','#166534','#14532d','<circle cx="240" cy="40" r="18" fill="#fde68a"/>','Nara','4 = nara.jpg') },
+      { id: 5, title: 'Osaka', sub: 'Castle Keep', grid: 3, scene: makeScene('#93c5fd','#e0f2fe','#334155','#0f172a','<rect x="90" y="65" width="140" height="75" fill="#e2e8f0"/>','Osaka','5 =Osaka.jpg') },
+      { id: 6, title: 'Hiroshima', sub: 'Itsukushima Torii', grid: 3, scene: makeScene('#fda4af','#ffe4e6','#0369a1','#0c4a6e','<rect x="85" y="45" width="150" height="16" fill="#991b1b"/><rect x="100" y="61" width="14" height="80" fill="#991b1b"/><rect x="206" y="61" width="14" height="80" fill="#991b1b"/>','Hiroshima','6 = Hiroshima.jpg') },
+      { id: 7, title: 'Sapporo', sub: 'Snow Clocktower', grid: 3, scene: makeScene('#bae6fd','#f8fafc','#475569','#1e293b','<rect x="125" y="40" width="70" height="100" fill="#e2e8f0"/>','Sapporo','8 = sapporo.jpg') },
+      { id: 8, title: 'Okinawa', sub: 'Coral Lagoon', grid: 3, scene: makeScene('#22d3ee','#cffafe','#0e7490','#155e75','','Okinawa','8 = Okinawa.jpg') }
+    ]
+  },
+  {
+    id: 'fr',
+    name: 'France',
+    subtitle: '8 Destinations',
+    bannerAsset: 'paris_map.png',
+    bannerFallback: makeFallbackSvg('#f59e0b', '#fef3c7', '#1d4ed8', '#1e3a8a', '<polygon points="135,145 152,35 168,35 185,145" fill="#78350f"/>', 'FRANCE'),
+    levels: [
+      { id: 1, title: 'Paris', sub: 'Eiffel Tower', grid: 2, scene: makeScene('#fbbf24','#fef3c7','#3b82f6','#1e3a8a','<polygon points="132,145 152,30 168,30 188,145" fill="#78350f"/>','Paris','1 = Eiffel tower.jpg') },
+      { id: 2, title: 'Louvre', sub: 'Glass Pyramid', grid: 2, scene: makeScene('#94a3b8','#e2e8f0','#334155','#0f172a','<polygon points="95,140 160,40 225,140" fill="#cbd5e1"/>','Louvre','2 = Louvre.jpg') },
+      { id: 3, title: 'Versailles', sub: 'Royal Gardens', grid: 3, scene: makeScene('#d9f99d','#fef9c3','#166534','#14532d','<rect x="65" y="65" width="190" height="75" fill="#e5e7eb"/>','Versailles','3 = Versailles.jpg') },
+      { id: 4, title: 'Mont Saint-Michel', sub: 'Tidal Abbey', grid: 3, scene: makeScene('#60a5fa','#cbd5e1','#0e7490','#1e293b','<polygon points="110,145 152,35 168,35 210,145" fill="#64748b"/>','Mont Saint-Michel','4 = Mont Saint-Michel.jpg') },
+      { id: 5, title: 'Nice', sub: 'Riviera Promenade', grid: 3, scene: makeScene('#38bdf8','#e0f2fe','#0369a1','#0f172a','','Nice','5 = Nice.jpg') },
+      { id: 6, title: 'Lyon', sub: 'Old Town Rooftops', grid: 3, scene: makeScene('#fdba74','#ffedd5','#7c2d12','#431407','<rect x="65" y="95" width="190" height="45" fill="#9a3412"/>','Lyon','6 = Lyon.jpg') },
+      { id: 7, title: 'Strasbourg', sub: 'Timber Houses', grid: 3, scene: makeScene('#93c5fd','#f1f5f9','#166534','#1e293b','<rect x="85" y="55" width="150" height="85" fill="#7f1d1d"/>','Strasbourg','7 = Strasbourg.jpg') },
+      { id: 8, title: 'Provence', sub: 'Lavender Fields', grid: 3, scene: makeScene('#c084fc','#f3e8ff','#581c87','#3b0764','','Provence','8 = Provence.jpg') }
+    ]
+  },
+  {
+    id: 'cn',
+    name: 'China',
+    subtitle: '8 Destinations',
+    bannerAsset: 'beijing_map.png',
+    bannerFallback: makeFallbackSvg('#fb7185', '#fde68a', '#4d7c0f', '#365314', '<rect x="55" y="105" width="210" height="22" fill="#e2e8f0"/>', 'CHINA'),
+    levels: [
+      { id: 1, title: 'Beijing', sub: 'Great Wall', grid: 2, scene: makeScene('#fb7185','#fde68a','#65a30d','#3f6212','<polyline points="20,145 100,95 190,120 300,65" fill="none" stroke="#e2e8f0" stroke-width="18"/>','Beijing','1 = Great wall.jpg') },
+      { id: 2, title: 'Forbidden City', sub: 'Imperial Gate', grid: 2, scene: makeScene('#fca5a5','#fef3c7','#7f1d1d','#450a0a','<rect x="85" y="55" width="150" height="85" fill="#7f1d1d"/>','Forbidden City','2 = forbidden city.jpg') },
+      { id: 3, title: 'Shanghai', sub: 'Bund Skyline', grid: 3, scene: makeScene('#60a5fa','#cbd5e1','#1e293b','#0f172a','<rect x="148" y="30" width="24" height="115" fill="#cbd5e1"/>','Shanghai','3 = shanghai.jpg') },
+      { id: 4, title: 'Guilin', sub: 'Karst Peaks', grid: 3, scene: makeScene('#67e8f9','#ecfeff','#0f766e','#134e4a','<circle cx="95" cy="145" r="52" fill="#115e59"/>','Guilin','4 = Guilin.jpg') },
+      { id: 5, title: 'Xi’an', sub: 'Ancient Watchtower', grid: 3, scene: makeScene('#d6d3d1','#f5f5f4','#44403c','#1c1917','<rect x="100" y="50" width="120" height="90" fill="#78350f"/>','Xi’an','5 = xi an.jpg') },
+      { id: 6, title: 'Chengdu', sub: 'Bamboo Valley', grid: 3, scene: makeScene('#86efac','#dcfce7','#14532d','#052e16','<rect x="92" y="20" width="12" height="130" fill="#166534"/>','Chengdu','6 = chengdu].jpg') },
+      { id: 7, title: 'Huangshan', sub: 'Cloud Mountains', grid: 3, scene: makeScene('#cbd5e1','#f8fafc','#475569','#1e293b','<polygon points="80,145 160,30 240,145" fill="#475569"/>','Huangshan','7 = huangshan.jpg') },
+      { id: 8, title: 'Suzhou', sub: 'Canal Gardens', grid: 3, scene: makeScene('#93c5fd','#e0f2fe','#0369a1','#0f172a','','Suzhou','8 = Suzhou.jpg') }
+    ]
+  },
+  {
+    id: 'us',
+    name: 'USA',
+    subtitle: '8 Destinations',
+    bannerAsset: 'newyork_map.png',
+    bannerFallback: makeFallbackSvg('#38bdf8', '#e0f2fe', '#0284c7', '#0f172a', '<rect x="145" y="45" width="30" height="100" fill="#94a3b8"/>', 'USA'),
+    levels: [
+      { id: 1, title: 'New York', sub: 'Liberty Harbor', grid: 2, scene: makeScene('#38bdf8','#e0f2fe','#0284c7','#0f172a','<rect x="142" y="35" width="36" height="110" fill="#cbd5e1"/>','New York','1 = newyork.jpg') },
+      { id: 2, title: 'San Francisco', sub: 'Golden Gate', grid: 2, scene: makeScene('#fb923c','#ffedd5','#0369a1','#0c4a6e','<rect x="0" y="92" width="320" height="16" fill="#991b1b"/>','San Francisco','2 = golden gate.jpg') },
+      { id: 3, title: 'Grand Canyon', sub: 'Red Rock Rim', grid: 3, scene: makeScene('#fde68a','#fef3c7','#9a3412','#431407','','Grand Canyon','3 = grand canyon.jpg') },
+      { id: 4, title: 'Washington DC', sub: 'Monument Mall', grid: 3, scene: makeScene('#93c5fd','#e0f2fe','#166534','#14532d','<polygon points="153,145 157,30 163,30 167,145" fill="#f1f5f9"/>','Washington DC','4 = weashington.jpg') },
+      { id: 5, title: 'Chicago', sub: 'Lakefront Towers', grid: 3, scene: makeScene('#60a5fa','#cbd5e1','#1e3a8a','#0f172a','<rect x="95" y="40" width="130" height="100" fill="#475569"/>','Chicago','5 = chicago.jpg') },
+      { id: 6, title: 'Seattle', sub: 'Space Needle', grid: 3, scene: makeScene('#93c5fd','#dbeafe','#1e293b','#0f172a','<rect x="153" y="25" width="14" height="120" fill="#e2e8f0"/>','Seattle','6 = seattle.jpg') },
+      { id: 7, title: 'Hawaii', sub: 'Waikiki Bay', grid: 3, scene: makeScene('#22d3ee','#cffafe','#0e7490','#155e75','','Hawaii','7 = hawaii.jpg') },
+      { id: 8, title: 'Yosemite', sub: 'Granite Valley', grid: 3, scene: makeScene('#93c5fd','#e2e8f0','#14532d','#052e16','<polygon points="85,145 150,35 170,35 235,145" fill="#64748b"/>','Yosemite','8 = yosemite.jpg') }
+    ]
+  }
+];
+
+let state = {
+  screen: 'hub',
+  countryId: null,
+  progress: loadProgress()
+};
+
+let activePuzzle = null;
+
+function defaultProgress() {
+  return {};
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : defaultProgress();
+  } catch (e) {
+    return defaultProgress();
+  }
+}
+
+function saveProgress() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress)); } catch (e) {}
+}
+
+function getLevelStars(cid, lid) {
+  return (state.progress[cid] && state.progress[cid][lid]) || 0;
+}
+
+function setLevelStars(cid, lid, stars) {
+  if (!state.progress[cid]) state.progress[cid] = {};
+  if ((state.progress[cid][lid] || 0) < stars) {
+    state.progress[cid][lid] = stars;
+    saveProgress();
+  }
+}
+
+function countTotals() {
+  let stamps = 0;
+  let stars = 0;
+  for (const c of COUNTRIES) {
+    for (const lv of c.levels) {
+      const s = getLevelStars(c.id, lv.id);
+      if (s > 0) stamps++;
+      stars += s;
+    }
+  }
+  return { stamps, stars };
+}
+
+function isLevelUnlocked(country, index) {
+  if (index === 0) return true;
+  const prev = country.levels[index - 1];
+  return getLevelStars(country.id, prev.id) > 0;
+}
+
+function resolveImg(assetFile, fallback) {
+  return assetFile ? encodeURI(assetFile) : fallback;
+}
+
+function updateHeader() {
+  const { stamps, stars } = countTotals();
+  document.getElementById('stampsPill').textContent = `STAMPS: ${stamps} / 48`;
+  document.getElementById('starsPill').textContent = `STARS: ${stars} / 144`;
+  if (state.screen === 'hub') {
+    document.getElementById('titlePill').textContent = 'WORLD HUB';
+  } else {
+    const c = COUNTRIES.find(x => x.id === state.countryId);
+    document.getElementById('titlePill').textContent = `${c.name.toUpperCase()} • LEVEL SELECT`;
+  }
+}
+
+function renderHub() {
+  const main = document.getElementById('mainView');
+  main.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'country-grid';
+
+  COUNTRIES.forEach(c => {
+    const done = c.levels.filter(l => getLevelStars(c.id, l.id) > 0).length;
+    const card = document.createElement('div');
+    card.className = 'country-card';
+    card.innerHTML = `
+      <div class="country-banner">
+        <img src="${resolveImg(c.bannerAsset, c.bannerFallback)}" alt="${c.name}" onerror="this.onerror=null;this.src='${c.bannerFallback}'" />
+      </div>
+      <div class="country-body">
+        <div>
+          <div class="country-name">${c.name}</div>
+          <div class="country-meta">${done} / 8 Stamps</div>
+        </div>
+        <div class="badge ${done === 8 ? 'badge-done' : 'badge-play'}">${done === 8 ? 'COMPLETE' : 'OPEN'}</div>
+      </div>
+    `;
+    card.onclick = () => {
+      state.screen = 'levels';
+      state.countryId = c.id;
+      render();
+    };
+    grid.appendChild(card);
+  });
+
+  main.appendChild(grid);
+}
+
+function renderLevels() {
+  const main = document.getElementById('mainView');
+  main.innerHTML = '';
+  const c = COUNTRIES.find(x => x.id === state.countryId);
+  const grid = document.createElement('div');
+  grid.className = 'level-grid';
+
+  c.levels.forEach((lv, idx) => {
+    const unlocked = isLevelUnlocked(c, idx);
+    const stars = getLevelStars(c.id, lv.id);
+    const card = document.createElement('div');
+    card.className = 'level-card' + (unlocked ? '' : ' locked') + (unlocked && stars === 0 ? ' active' : '');
+    const badgeClass = !unlocked ? '' : (stars > 0 ? 'badge-done' : 'badge-play');
+    const badgeText = !unlocked ? 'LOCKED' : (stars > 0 ? 'DONE' : 'PLAY NOW');
+    const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+
+    card.innerHTML = `
+      <div class="level-top">
+        <span>LVL ${lv.id}</span>
+        <span class="badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="level-thumb">
+        <img src="${resolveImg(lv.scene.assetFile, lv.scene.fallback)}" alt="${lv.title}" onerror="this.onerror=null;this.src='${lv.scene.fallback}'" />
+      </div>
+      <div>
+        <div class="level-title">${lv.title}</div>
+        <div class="level-sub">${lv.sub}</div>
+      </div>
+      <div class="level-foot">
+        <span>${starStr}</span>
+        <span style="color:var(--muted);">${lv.grid}×${lv.grid}</span>
+      </div>
+    `;
+    if (unlocked) {
+      card.onclick = () => openPuzzle(c, lv);
+    }
+    grid.appendChild(card);
+  });
+
+  main.appendChild(grid);
+}
+
+function render() {
+  updateHeader();
+  if (state.screen === 'hub') renderHub();
+  else renderLevels();
+}
+
+/* Puzzle Logic */
+function openPuzzle(country, level) {
+  const size = level.grid;
+  const total = size * size;
+  const order = Array.from({ length: total }, (_, i) => i);
+  shuffleArray(order);
+  if (isSolved(order)) {
+    [order[0], order[1]] = [order[1], order[0]];
+  }
+  activePuzzle = {
+    country,
+    level,
+    size,
+    order,
+    selected: null,
+    moves: 0,
+    won: false,
+    imgUrl: resolveImg(level.scene.assetFile, level.scene.fallback)
+  };
+  document.getElementById('puzzleTitle').textContent = `${country.name} • LVL ${level.id}: ${level.title}`;
+  document.getElementById('puzzleMeta').textContent = `Tap two tiles to swap (${size}×${size})`;
+  document.getElementById('puzzleStatus').textContent = 'Moves: 0';
+  document.getElementById('puzzleStatus').className = 'status-line';
+  document.getElementById('puzzleOverlay').classList.add('show');
+
+  const testImg = new Image();
+  testImg.onerror = () => {
+    if (activePuzzle) {
+      activePuzzle.imgUrl = level.scene.fallback;
+      renderPuzzleBoard();
+    }
+  };
+  testImg.src = activePuzzle.imgUrl;
+
+  renderPuzzleBoard();
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function isSolved(arr) {
+  return arr.every((v, i) => v === i);
+}
+
+function renderPuzzleBoard() {
+  const board = document.getElementById('puzzleBoard');
+  const { size, order, selected, imgUrl } = activePuzzle;
+  board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  board.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+  board.innerHTML = '';
+
+  order.forEach((tileId, pos) => {
+    const row = Math.floor(tileId / size);
+    const col = tileId % size;
+    const xPct = size === 1 ? 0 : (col / (size - 1)) * 100;
+    const yPct = size === 1 ? 0 : (row / (size - 1)) * 100;
+
+    const el = document.createElement('div');
+    el.className = 'tile' + (selected === pos ? ' selected' : '');
+    el.style.backgroundImage = `url("${imgUrl}")`;
+    el.style.backgroundSize = `${size * 100}% ${size * 100}%`;
+    el.style.backgroundPosition = `${xPct}% ${yPct}%`;
+    el.onclick = () => onTileClick(pos);
+    board.appendChild(el);
+  });
+}
+
+function onTileClick(pos) {
+  if (!activePuzzle || activePuzzle.won) return;
+  if (activePuzzle.selected === null) {
+    activePuzzle.selected = pos;
+    renderPuzzleBoard();
+    return;
+  }
+  if (activePuzzle.selected === pos) {
+    activePuzzle.selected = null;
+    renderPuzzleBoard();
+    return;
+  }
+  const a = activePuzzle.selected;
+  [activePuzzle.order[a], activePuzzle.order[pos]] = [activePuzzle.order[pos], activePuzzle.order[a]];
+  activePuzzle.selected = null;
+  activePuzzle.moves++;
+
+  if (isSolved(activePuzzle.order)) {
+    activePuzzle.won = true;
+    const par = activePuzzle.size === 2 ? 4 : 14;
+    const stars = activePuzzle.moves <= par ? 3 : (activePuzzle.moves <= par + 6 ? 2 : 1);
+    setLevelStars(activePuzzle.country.id, activePuzzle.level.id, stars);
+    const status = document.getElementById('puzzleStatus');
+    status.textContent = `Solved in ${activePuzzle.moves} moves! Earned ${'★'.repeat(stars)}`;
+    status.className = 'status-line win';
+    render();
+  } else {
+    document.getElementById('puzzleStatus').textContent = `Moves: ${activePuzzle.moves}`;
+  }
+  renderPuzzleBoard();
+}
+
+document.getElementById('backBtn').onclick = () => {
+  if (state.screen === 'levels') {
+    state.screen = 'hub';
+    state.countryId = null;
+    render();
+  } else if (window.AppInventor && window.AppInventor.setWebViewString) {
+    window.AppInventor.setWebViewString('BACK');
+  }
+};
+
+document.getElementById('resetBtn').onclick = () => {
+  if (confirm('Reset all stamps and stars to 0?')) {
+    state.progress = defaultProgress();
+    saveProgress();
+    render();
+  }
+};
+
+document.getElementById('shuffleBtn').onclick = () => {
+  if (activePuzzle) {
+    shuffleArray(activePuzzle.order);
+    if (isSolved(activePuzzle.order)) [activePuzzle.order[0], activePuzzle.order[1]] = [activePuzzle.order[1], activePuzzle.order[0]];
+    activePuzzle.selected = null;
+    activePuzzle.moves = 0;
+    activePuzzle.won = false;
+    document.getElementById('puzzleStatus').textContent = 'Moves: 0';
+    document.getElementById('puzzleStatus').className = 'status-line';
+    renderPuzzleBoard();
+  }
+};
+
+document.getElementById('closePuzzleBtn').onclick = () => {
+  document.getElementById('puzzleOverlay').classList.remove('show');
+  activePuzzle = null;
+};
+
+render();
+</script>
+</body>
+</html>
